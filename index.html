@@ -2333,30 +2333,31 @@ function tgts(){const L=[],on=x=>x>cam-8&&x<cam+VW+8;
  if(BO&&!(BO.dying>0)&&!BO.__cs&&on(BO.x))L.push({o:BO,x:BO.x-14,y:BO.y+10,big:1});
  const E=window.__ep&&window.__ep();if(E&&on(E.x))L.push({o:E,x:E.x+9,y:E.y+12,big:1});
  return L}
-window.__carrotFire=function(){if(C.length){C[0].cap=(C[0].cap||4)+4;C[0].life=Math.min(C[0].life,60);return true}const f=P.face||1;C.push({x:P.x+9+f*10,y:P.y+9,vx:f*10+(spd||0),vy:-1,f,cnt:new Map(),tg:null,over:0,life:0,dm:pw>0?6:3,spin:0});try{AU.sfx('cwhoosh')}catch(_){}return true};
+window.__carrotFire=function(){if(C.length){C[0].cap=Math.min(5,(C[0].cap||3)+1);return true}const f=P.face||1;C.push({x:P.x+9+f*10,y:P.y+9,vx:f*10+(spd||0),vy:-1,f,cnt:new Map(),tg:null,over:0,life:0,dm:pw>0?6:3,spin:0});try{AU.sfx('cwhoosh')}catch(_){}return true};
 window.__carrots=()=>C;
 const _in=init;init=function(){C=[];TR.length=0;return _in.apply(this,arguments)};
 /* homing carrot: dives at an enemy, pierces it, overshoots, U-turns and pierces it again (second hit kills), then hunts the next one; flies home when the screen is clear */
+const LIM=q=>q.big&&q.o!==bs?1:2;
 function alive(c,t){return t&&tgts().some(q=>q.o===t.o)}
 function cur(c){if(!c.tg)return null;const q=tgts().find(q=>q.o===c.tg.o);return q||null}
-function pick(c){const cap=c.cap||4;if(c.cnt.size>=cap&&![...c.cnt.values()].some(v=>v<2))return null;let best=null,bd=1e9;for(const q of tgts()){if((c.cnt.get(q.o)|0)>=2)continue;if(!c.cnt.has(q.o)&&c.cnt.size>=cap)continue;const dd=Math.hypot(q.x-c.x,q.y-c.y);if(dd<bd){bd=dd;best=q}}return best}
+function pick(c){const cap=c.cap||3;if(c.cnt.size>=cap&&![...c.cnt].some(([o,v])=>v<(o===BO?1:2)))return null;let best=null,bd=1e9;for(const q of tgts()){if((c.cnt.get(q.o)|0)>=LIM(q))continue;if(!c.cnt.has(q.o)&&c.cnt.size>=cap)continue;const dd=Math.hypot(q.x-c.x,q.y-c.y);if(dd<bd){bd=dd;best=q}}return best}
 function hit(c,t){const k=(c.cnt.get(t.o)|0)+1;c.cnt.set(t.o,k);const p=t.big?c.dm:(k>=2?99:.001);
  shots.push({x:t.x,y:t.y,vx:0,vy:0,d:c.vx>=0?1:-1,c:'#FF8A1F',s:0,p,fc:1,nv:1,ur:3});
  {const d=c.vx>=(spd||0)?1:-1,fin=k>=2||t.big;try{window.__pdrop&&window.__pdrop(t.x,t.y,d,fin?18:10);window.mist&&mist(t.x,t.y,PAL[Math.random()*PAL.length|0]);if(fin)splat(t.x,t.y)}catch(_){}try{AU.sfx(fin?'stab2':'stab')}catch(_){}}
- c.over=6;c.lastHit=t.o;if(k>=2)c.tg=null}
+ c.over=6;c.lastHit=t.o;if(k>=LIM(t))c.tg=null}
 const _st=step;step=function(){const r=_st.apply(this,arguments);if(!C.length)return r;if(window.dT>=0||state==='end'){C=[];return r}if(state!=='play'||window.__stPause)return r;
  for(let i=C.length-1;i>=0;i--){const c=C[i];c.life++;c.spin++;
   let goal=null,home=false;
-  if(c.life<400){let q=cur(c);if(!q||(c.cnt.get(q.o)|0)>=2){c.tg=pick(c);q=c.tg}if(q)goal={x:q.x,y:q.y};}
+  if(c.life<240){let q=cur(c);if(!q||(c.cnt.get(q.o)|0)>=LIM(q)){c.tg=pick(c);q=c.tg}if(q)goal={x:q.x,y:q.y};}
   if(!goal){home=true;goal={x:P.x+9,y:P.y+9}}
-  const sp=(home?11:10)+Math.abs(spd||0)*.5;
+  const sp=(home?11:9.2)+Math.abs(spd||0)*.5;
   if(c.over>0){c.over--;c.vx+=((spd||0)*.3)*.05}
   else{const dx=goal.x-c.x,dy=goal.y-c.y,dd=Math.hypot(dx,dy)||1,tx=dx/dd*sp+(spd||0),ty=dy/dd*sp;c.vx+=(tx-c.vx)*.3;c.vy+=(ty-c.vy)*.3;
    const v=Math.hypot(c.vx-(spd||0),c.vy)||1;c.vx=(c.vx-(spd||0))/v*sp+(spd||0);c.vy=c.vy/v*sp;
    if(home&&dd<14){C.splice(i,1);try{AU.sfx('fpop')}catch(_){}continue}}
   c.x+=c.vx;c.y+=c.vy;(c.hs||(c.hs=[])).push(c.x,c.y);if(c.hs.length>44)c.hs.splice(0,2);
   /* pierce: any enemy it passes through takes a hit (once per pass) */
-  for(const tg of tgts()){const inr=Math.abs(tg.x-c.x)<(tg.big?24:13)&&Math.abs(tg.y-c.y)<(tg.big?28:14);if(inr){if(!c.inside||!c.inside.has(tg.o)){(c.inside||(c.inside=new Set())).add(tg.o);if((c.cnt.get(tg.o)|0)<2)hit(c,tg)}}else if(c.inside)c.inside.delete(tg.o)}
+  for(const tg of tgts()){const inr=Math.abs(tg.x-c.x)<(tg.big?24:13)&&Math.abs(tg.y-c.y)<(tg.big?28:14);if(inr){if(!c.inside||!c.inside.has(tg.o)){(c.inside||(c.inside=new Set())).add(tg.o);if((c.cnt.get(tg.o)|0)<LIM(tg))hit(c,tg)}}else if(c.inside)c.inside.delete(tg.o)}
   for(let k=0;k<2;k++)TR.push({x:c.x-c.vx*k*.5,y:c.y+R(-1.5,1.5),l:0,m:R(8,14)|0})}
  return r};
 function carrot(g,x,y,ang,s){const im=SPR.r_carrot;if(!(im&&im.complete&&im.naturalWidth))return;const L=26*s,H=L*im.naturalHeight/im.naturalWidth;g.save();g.translate(x,y);g.rotate(ang);g.drawImage(im,-L*.55,-H/2,L,H);g.restore()}

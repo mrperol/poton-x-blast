@@ -2374,21 +2374,30 @@ const _dr=draw;draw=function(){const r=_dr.apply(this,arguments);if(!C.length&&!
  g.restore();return r};
 })();</script>
 <script id="compJs">(function(){
-/* Poton x Blast competition: while the admin runs one (1 hour), only Arcade mode is open, a countdown shows, and the Top 10 is the competition board */
+/* Poton x Blast competition (1 hour, set by the admin): before it starts everyone can practise and a small countdown shows;
+   while it runs only Arcade mode is open, the countdown shows the time left and the Top 10 is the competition board */
 const API='https://tmnrayjigexskkruvjki.supabase.co/rest/v1/rpc/pxb_launch_info',KEY='sb_publishable_m3sf5L_1qLCZ_Whru7o8kQ_uWZLv6kY';
-const st=document.createElement('style');st.textContent='#compB{position:absolute;left:50%;top:9.5cqw;transform:translateX(-50%);z-index:30;pointer-events:none;background:#FF3D12;color:#fff;font:500 2.3cqw/1 PixelF,monospace;letter-spacing:.14em;padding:1.1cqw 1.8cqw .9cqw;border-radius:1cqw;box-shadow:0 .5cqw 0 rgba(0,0,0,.35);white-space:nowrap;text-align:center}#compB b{color:#FFE14D;font-weight:500}'+
- '.compOn #modes .mb[data-a="story"]{display:none!important}.compOn #lbTab button[data-m="s"]{display:none!important}.compOn #lbPrev,.compOn #lbNext,.compOn #lbDots{visibility:hidden!important}';
+const st=document.createElement('style');st.textContent='#compB{position:absolute;left:1.75cqw;z-index:30;pointer-events:none;background:rgba(14,16,26,.78);color:#fff;font:500 1.55cqw/1 PixelF,monospace;letter-spacing:.12em;padding:.75cqw 1.1cqw .6cqw;border-radius:.7cqw;border-left:.55cqw solid #FF3D12;white-space:nowrap}#compB b{color:#FFE14D;font-weight:500}#compB.up{border-left-color:#FFE14D}'+
+ '.boardOff #lbBtn{display:none!important}.compOn #modes .mb[data-a="story"]{display:none!important}.compOn #lbTab button[data-m="s"]{display:none!important}.compOn #lbPrev,.compOn #lbNext,.compOn #lbDots{visibility:hidden!important}';
 document.head.appendChild(st);
 const host=document.getElementById('end').parentElement,B=document.createElement('div');B.id='compB';B.hidden=true;host.appendChild(B);
-let C=null,off=0;window.__comp=null;
+let C=null,off=0,bOn=true;window.__comp=null;window.__compNext=null;window.__boardOff=false;
 const now=()=>Date.now()+off;
 async function pull(){try{const r=await fetch(API,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.now)off=Date.parse(j.now)-Date.now();
- C=j&&j.comp?{id:j.comp.id,s:Date.parse(j.comp.start_at),e:Date.parse(j.comp.end_at),sIso:j.comp.start_at,eIso:j.comp.end_at}:null}catch(_){}tick()}
-function tick(){const live=!!(C&&now()<C.e&&now()>=C.s-5000);window.__comp=live?C:null;document.documentElement.classList.toggle('compOn',live);
- if(live&&window.__story&&typeof state!=='undefined'&&state==='select')window.__story=0;
- if(!live){if(!B.hidden)B.hidden=true;return}
- const s=Math.max(0,Math.ceil((C.e-now())/1000)),t='COMPETITION \u00b7 <b>'+(s/60|0)+':'+String(s%60).padStart(2,'0')+'</b> LEFT';if(B.innerHTML!==t)B.innerHTML=t;
- const show=!window.__locked&&!(typeof state!=='undefined'&&state==='play'&&window.__story);if(B.hidden===show)B.hidden=!show}
+ bOn=!(j&&j.board_on===false);C=j&&j.comp?{id:j.comp.id,s:Date.parse(j.comp.start_at),e:Date.parse(j.comp.end_at),sIso:j.comp.start_at,eIso:j.comp.end_at}:null}catch(_){}tick()}
+const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=s/3600|0,m=(s%3600)/60|0,x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function when(t){const d=new Date(t+8*36e5),h=d.getUTCHours(),m=d.getUTCMinutes();return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+((h+11)%12+1)+':'+String(m).padStart(2,'0')+(h<12?'AM':'PM')}
+function tick(){const n=now(),live=!!(C&&n>=C.s&&n<C.e),up=!!(C&&n<C.s);window.__comp=live?C:null;window.__compNext=up?C:null;document.documentElement.classList.toggle('compOn',live);window.__boardOff=!bOn&&!live;document.documentElement.classList.toggle('boardOff',window.__boardOff);
+ if(!live&&!up){if(!B.hidden)B.hidden=true;return}
+ const t=live?'COMPETITION \u00b7 <b>'+clock(C.e-n)+'</b> LEFT':(C.s-n>864e5?'COMPETITION \u00b7 <b>'+when(C.s)+'</b>':'COMPETITION IN <b>'+clock(C.s-n)+'</b>');
+ if(B.innerHTML!==t)B.innerHTML=t;B.classList.toggle('up',up);
+ const inPlay=typeof state!=='undefined'&&(state==='play'||state==='intro'||state==='end');
+ const top=inPlay?'8.9cqw':'9.2cqw';if(B.style.top!==top)B.style.top=top;
+ const show=!window.__locked&&!window.__finUp&&!(inPlay&&window.__story);if(B.hidden===show)B.hidden=!show}
 pull();setInterval(pull,15000);setInterval(tick,500);
+/* while the Top 10 is off nothing is sent and no Top 10 popups show */
+const wrap=(k,off)=>{const f=window[k];if(typeof f!=='function')return;window[k]=function(){if(window.__boardOff)return off();return f.apply(this,arguments)}};
+wrap('__lbCheck',()=>{});wrap('__lbStory',()=>Promise.resolve());wrap('__lbStoryGO',()=>Promise.resolve());wrap('__lbStoryQuiet',()=>Promise.resolve(''));
 })();</script>
 </body></html>

@@ -1099,17 +1099,18 @@ const HS=[19,22,23,21,17];function buildF(){const src=[...document.querySelector
 let cfg=null,off=0,goT=0,ready=false;
 try{const c=JSON.parse(localStorage.getItem('poton_launch')||'null');if(c){cfg=c;off=c.off||0;ready=true}}catch(_){}
 setTimeout(()=>{ready=true},3000);
-async function pull(){try{const t0=Date.now();const r=await fetch(API,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw 0;const j=await r.json(),t1=Date.now();if(!j)throw 0;off=new Date(j.now).getTime()-(t0+t1)/2;cfg={locked:!!j.locked,open_at:j.open_at?new Date(j.open_at).getTime():null,off};try{localStorage.setItem('poton_launch',JSON.stringify(cfg))}catch(_){}}catch(_){}ready=true}
+async function pull(){try{const t0=Date.now();const r=await fetch(API,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw 0;const j=await r.json(),t1=Date.now();if(!j)throw 0;off=new Date(j.now).getTime()-(t0+t1)/2;cfg={locked:!!j.locked,open_at:j.open_at?new Date(j.open_at).getTime():null,off,reason:j.lock_reason||null};try{localStorage.setItem('poton_launch',JSON.stringify(cfg))}catch(_){}}catch(_){}ready=true}
 const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],p2=n=>String(n).padStart(2,'0');
 function when(ts){const d=new Date(ts+8*36e5),h=d.getUTCHours(),m=d.getUTCMinutes(),now=new Date(Date.now()+off+8*36e5);const same=d.getUTCFullYear()===now.getUTCFullYear()&&d.getUTCMonth()===now.getUTCMonth()&&d.getUTCDate()===now.getUTCDate();return (same?'TODAY':d.getUTCDate()+' '+MON[d.getUTCMonth()])+', '+((h%12)||12)+(m?':'+p2(m):'')+(h<12?' AM':' PM')}
 const montUp=()=>window.__montOn||(MO&&!MO.hidden&&getComputedStyle(MO).display!=='none'&&getComputedStyle(MO).visibility!=='hidden'&&+getComputedStyle(MO).opacity>0);
-function tick(){const now=Date.now()+off;let lk=!!(cfg&&cfg.locked&&(!cfg.open_at||now<cfg.open_at));
+function tick(){const now=Date.now()+off;const cOver=!!window.__compLock||!!(cfg&&cfg.reason==='comp'&&cfg.locked);let lk=!!(cfg&&cfg.locked&&(!cfg.open_at||now<cfg.open_at))||!!window.__compLock;
  if(!lk&&window.__locked&&!L.hidden&&!goT){goT=Date.now();L.classList.add('go');document.getElementById('lockL').textContent='';const C=document.getElementById('lockC');C.className='';C.textContent='GAME ON!';document.getElementById('lockW').textContent='';try{AU.sfx('record')}catch(_){}}
  if(goT){if(Date.now()-goT<1700)return;goT=0;L.classList.remove('go')}
- window.__locked=lk;const pre=montUp()||(typeof state!=='undefined'&&state==='select'&&!SEL.hidden);L.classList.toggle('wt',!ready&&pre);const show=pre&&(lk||!ready);if(L.hidden===show)L.hidden=!show;if(!show||!ready)return;
+ window.__locked=lk;const pre=montUp()||(typeof state!=='undefined'&&state==='select'&&!SEL.hidden);L.classList.toggle('wt',!ready&&pre);const show=pre&&(lk||(!ready&&!cOver));if(L.hidden===show)L.hidden=!show;if(!show||!ready)return;
  ['lb','nm','fr'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.hidden)el.hidden=true});
  const C=document.getElementById('lockC'),Lb=document.getElementById('lockL'),W=document.getElementById('lockW');
- if(cfg.open_at){let s=Math.max(0,Math.ceil((cfg.open_at-now)/1000));const d=Math.floor(s/86400);s%=86400;const t=(d?d+'D ':'')+p2(Math.floor(s/3600))+':'+p2(Math.floor(s%3600/60))+':'+p2(s%60);if(C.textContent!==t)C.textContent=t;C.className=d?'cs':'';Lb.textContent='LAUNCHING IN';const w='OPENS '+when(cfg.open_at);if(W.textContent!==w)W.textContent=w}
+ if(cOver){if(C.textContent!=='COMPETITION OVER'){C.textContent='COMPETITION OVER';C.className='cs';Lb.textContent='';W.textContent='THANKS FOR PLAYING!'}}
+ else if(cfg.open_at){let s=Math.max(0,Math.ceil((cfg.open_at-now)/1000));const d=Math.floor(s/86400);s%=86400;const t=(d?d+'D ':'')+p2(Math.floor(s/3600))+':'+p2(Math.floor(s%3600/60))+':'+p2(s%60);if(C.textContent!==t)C.textContent=t;C.className=d?'cs':'';Lb.textContent='LAUNCHING IN';const w='OPENS '+when(cfg.open_at);if(W.textContent!==w)W.textContent=w}
  else{C.textContent='COMING SOON';C.className='cs';Lb.textContent='';W.textContent='STAY TUNED'}}
 pull();setInterval(pull,20000);setInterval(()=>{if(!fOk)fOk=buildF();tick()},200);
 })();
@@ -2401,14 +2402,14 @@ const st=document.createElement('style');st.textContent='#compB{position:absolut
  '.boardOff #lbBtn{display:none!important}.compOn #modes .mb[data-a="story"]{display:none!important}.compOn #lbTab button[data-m="s"]{display:none!important}.compOn #lbPrev,.compOn #lbNext,.compOn #lbDots{visibility:hidden!important}';
 document.head.appendChild(st);
 const host=document.getElementById('end').parentElement,B=document.createElement('div');B.id='compB';B.hidden=true;host.appendChild(B);
-let C=null,off=0,bOn=true;window.__comp=null;window.__compNext=null;window.__boardOff=false;
+let C=null,off=0,bOn=true,srvLock=false,gEnd=0;window.__compLock=false;window.__comp=null;window.__compNext=null;window.__boardOff=false;
 const now=()=>Date.now()+off;
 async function pull(){try{const r=await fetch(API,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.now)off=Date.parse(j.now)-Date.now();
- bOn=!(j&&j.board_on===false);C=j&&j.comp?{id:j.comp.id,s:Date.parse(j.comp.start_at),e:Date.parse(j.comp.end_at),sIso:j.comp.start_at,eIso:j.comp.end_at}:null}catch(_){}tick()}
+ bOn=!(j&&j.board_on===false);C=j&&j.comp?{id:j.comp.id,s:Date.parse(j.comp.start_at),e:Date.parse(j.comp.end_at),sIso:j.comp.start_at,eIso:j.comp.end_at,lock:j.comp.lock!==false}:null;srvLock=!!(j&&j.lock_reason==='comp')}catch(_){}tick()}
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=s/3600|0,m=(s%3600)/60|0,x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 function when(t){const d=new Date(t+8*36e5),h=d.getUTCHours(),m=d.getUTCMinutes();return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+((h+11)%12+1)+':'+String(m).padStart(2,'0')+(h<12?'AM':'PM')}
-function tick(){const n=now(),live=!!(C&&n>=C.s&&n<C.e),up=!!(C&&n<C.s);window.__comp=live?C:null;window.__compNext=up?C:null;document.documentElement.classList.toggle('compOn',live);window.__boardOff=!bOn&&!live;document.documentElement.classList.toggle('boardOff',window.__boardOff);
+function tick(){const n=now(),live=!!(C&&n>=C.s&&n<C.e),up=!!(C&&n<C.s);window.__compLock=srvLock||!!(C&&C.lock&&n>=C.e);if(live)gEnd=C.e;window.__comp=live?C:null;window.__compNext=up?C:null;document.documentElement.classList.toggle('compOn',live);window.__boardOff=!bOn&&!live&&!(n<gEnd+12e5);document.documentElement.classList.toggle('boardOff',window.__boardOff);
  if(!live&&!up){if(!B.hidden)B.hidden=true;return}
  const t=live?'COMPETITION \u00b7 <b>'+clock(C.e-n)+'</b> LEFT':(C.s-n>864e5?'COMPETITION \u00b7 <b>'+when(C.s)+'</b>':'COMPETITION IN <b>'+clock(C.s-n)+'</b>');
  if(B.innerHTML!==t)B.innerHTML=t;B.classList.toggle('up',up);
@@ -2419,5 +2420,7 @@ pull();setInterval(pull,15000);setInterval(tick,500);
 /* while the Top 10 is off nothing is sent and no Top 10 popups show */
 const wrap=(k,off)=>{const f=window[k];if(typeof f!=='function')return;window[k]=function(){if(window.__boardOff)return off();return f.apply(this,arguments)}};
 wrap('__lbCheck',()=>{});wrap('__lbStory',()=>Promise.resolve());wrap('__lbStoryGO',()=>Promise.resolve());wrap('__lbStoryQuiet',()=>Promise.resolve(''));
+/* once the competition is over and the game is locked, a round already running finishes, but no new round starts: back to the menu, which shows the lock screen */
+const _sg=window.startGame;if(typeof _sg==='function')window.startGame=function(){if(window.__locked||window.__compLock){try{showSelect()}catch(_){}return}return _sg.apply(this,arguments)};
 })();</script>
 </body></html>

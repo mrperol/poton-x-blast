@@ -340,10 +340,11 @@ button.th{all:unset;cursor:pointer;color:inherit;font:inherit}button.th:hover,bu
     <div id="tCp" hidden>
       <div class="card la"><h3 class="px" style="margin:0 0 10px">COMPETITION</h3>
         <div class="laSt"><span class="laDot" id="cpDot"></span><b id="cpNow">Checking…</b><small id="cpCd"></small></div>
-        <p style="color:var(--mute);font-size:15px;margin:14px 0">A competition runs for 1 hour. Before it starts, players can play as usual to practise, and the game shows a countdown to the start. While it runs, players can only play <b>Arcade mode</b> (Story mode is hidden), the game counts down the time left, and the Top 10 in the game shows the competition board. Each tag's best score counts. Times are Malaysia time.</p>
-        <div id="cpSet"><label for="cpAt">Start time</label>
-        <div class="row" style="margin-top:6px"><input id="cpAt" type="datetime-local" step="60"><button id="cpGo">Set competition</button><button class="g" id="cpGoNow">Start now</button></div></div>
-        <div class="row" style="margin-top:12px"><button class="d" id="cpStop" hidden>Stop now</button></div>
+        <p style="color:var(--mute);font-size:15px;margin:14px 0">Pick when the competition starts and ends. Before it starts, players can play as usual to practise, and the game shows a countdown to the start. While it runs, players can only play <b>Arcade mode</b> (Story mode is hidden), the game counts down the time left, and the Top 10 in the game shows the competition board. Each tag's best score counts. If <b>Lock the game after it ends</b> is on, nobody can start a new game once the time is up: anyone still playing finishes that last round (their score counts for 20 more minutes), then the game shows COMPETITION OVER until you tap Unlock game. Times are Malaysia time.</p>
+        <div id="cpSet"><div class="row" style="gap:14px;align-items:flex-end;flex-wrap:wrap"><div><label for="cpAt">Start time</label><input id="cpAt" type="datetime-local" step="60" style="margin-top:6px"></div><div><label for="cpEnd">End time</label><input id="cpEnd" type="datetime-local" step="60" style="margin-top:6px"></div></div>
+        <label style="display:flex;align-items:center;gap:10px;margin:12px 0 0;cursor:pointer"><input id="cpLock" type="checkbox" checked style="width:20px;height:20px;margin:0">Lock the game after it ends</label>
+        <div class="row" style="margin-top:12px"><button id="cpGo">Set competition</button><button class="g" id="cpGoNow">Start now</button></div></div>
+        <div class="row" style="margin-top:12px"><button class="d" id="cpStop" hidden>Stop now</button><button id="cpUnlock" hidden>Unlock game</button></div>
         <div class="msg" id="cpMsg"></div>
       </div>
       <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:15px" id="cpBt">Competition board</h3><div class="row"><select id="cpSel" aria-label="Competition"></select><button class="g" id="cpCsv">CSV</button></div></div>
@@ -633,7 +634,7 @@ pv()})();
 </script>
 
 <script>
-/* ===== competition: 1 hour, arcade only ===== */
+/* ===== competition: start and end time, arcade only, optional lock after ===== */
 (function(){
 const $=q=>document.querySelector(q);
 const POT=['Poton','Poton Skull','Poton Dudu','Poton Frog','Poton Rabbit','Poton Blast'];
@@ -644,9 +645,10 @@ const mmss=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000),h=s/3600|0,m=(s%360
 window.cpLeft=()=>{const c=window.__cpLive;return c?mmss(Date.parse(c.end_at)-now()):''};
 const fmt=t=>{try{return new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(_){return t}};
 const fmtT=t=>{try{return new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Kuala_Lumpur'})}catch(_){return t}};
-function status(){const c=window.__cpLive,u=!c&&list.find(x=>x.upcoming);$('#cpDot').className='laDot'+(c?' op':u?' lk':'');
- if(c){$('#cpNow').textContent='Competition LIVE';$('#cpCd').textContent=mmss(Date.parse(c.end_at)-now())+' left · ends '+fmtT(c.end_at);$('#cpSet').hidden=true;$('#cpStop').hidden=false;$('#cpStop').textContent='Stop now';if(Date.parse(c.end_at)<=now())cpLoad()}
- else if(u){$('#cpNow').textContent='Competition set';$('#cpCd').textContent='starts in '+mmss(Date.parse(u.start_at)-now())+' · '+fmt(u.start_at);$('#cpSet').hidden=false;$('#cpGo').textContent='Change start time';$('#cpStop').hidden=false;$('#cpStop').textContent='Cancel competition';if(Date.parse(u.start_at)<=now())cpLoad()}
+function status(){const c=window.__cpLive,u=!c&&list.find(x=>x.upcoming),lk=list.find(x=>x.locking);$('#cpDot').className='laDot'+(c?' op':u||lk?' lk':'');$('#cpUnlock').hidden=!lk||!!c;
+ if(c){$('#cpNow').textContent='Competition LIVE';$('#cpCd').textContent=mmss(Date.parse(c.end_at)-now())+' left · ends '+fmtT(c.end_at)+(c.lock_after===false?'':' · then locks');$('#cpSet').hidden=true;$('#cpStop').hidden=false;$('#cpStop').textContent='Stop now';if(Date.parse(c.end_at)<=now())cpLoad()}
+ else if(u){$('#cpNow').textContent='Competition set';$('#cpCd').textContent='starts in '+mmss(Date.parse(u.start_at)-now())+' · '+fmt(u.start_at)+' to '+fmtT(u.end_at);$('#cpSet').hidden=false;$('#cpGo').textContent='Change times';$('#cpStop').hidden=false;$('#cpStop').textContent='Cancel competition';if(Date.parse(u.start_at)<=now())cpLoad()}
+ else if(lk){$('#cpNow').textContent='Game locked · competition over';$('#cpCd').textContent='ended '+fmt(lk.stopped_at||lk.end_at);$('#cpSet').hidden=false;$('#cpGo').textContent='Set competition';$('#cpStop').hidden=true}
  else{$('#cpNow').textContent='No competition set';$('#cpCd').textContent='';$('#cpSet').hidden=false;$('#cpGo').textContent='Set competition';$('#cpStop').hidden=true}}
 function fillSel(){const S=$('#cpSel');const h=list.map((c,i)=>'<option value="'+c.id+'">#'+(list.length-i)+' · '+esc(fmt(c.start_at))+(c.live?' (LIVE)':c.upcoming?' (SET)':'')+'</option>').join('');if(S.innerHTML!==h)S.innerHTML=h;S.hidden=!list.length;if(sel!=null)S.value=String(sel)}
 async function loadBoard(){if(sel==null){$('#cpB').innerHTML='<tr><td colspan="5" class="none">No competition yet.</td></tr>';$('#cpInfo').textContent='';return}
@@ -659,13 +661,19 @@ window.cpLoad=async function(){try{list=await window.__rpc('admin_pxb_comps')||[
   if(sel==null||!list.some(c=>c.id==sel))sel=list.length?list[0].id:null;fillSel();status();loadBoard()}catch(e){$('#cpMsg').textContent='Could not load: '+e.message}};
 $('#cpSel').addEventListener('change',e=>{sel=+e.target.value;loadBoard()});
 const MYT=8*36e5;
-function atDefault(){const d=new Date(Math.ceil((now()+10*6e4)/(5*6e4))*(5*6e4)+MYT);return d.toISOString().slice(0,16)}
-function atISO(){const v=$('#cpAt').value;if(!v)return null;const t=Date.parse(v+':00Z')-MYT;return isNaN(t)?null:new Date(t).toISOString()}
-function go(iso){const t=iso?Date.parse(iso):now(),when=iso&&t>now()+3e4?fmt(iso):'now';
- window.__ask('SET COMPETITION?','Starts '+when+' and runs for 1 hour'+(when==='now'?'':', until '+fmtT(new Date(t+36e5).toISOString()))+'. Until then players can practise, with a countdown on screen. During the competition only Arcade mode is open.'+(list.some(x=>x.live||x.upcoming)?' This replaces the competition that is set now.':''),'Set',false,async()=>{$('#cpMsg').textContent='Saving…';try{const c=await window.__rpc('admin_pxb_comp_start',{p_start:iso});sel=c&&c.id;$('#cpMsg').textContent='Competition set. Players see it within 15 seconds.';await cpLoad()}catch(e){$('#cpMsg').textContent='Could not set: '+e.message}})}
+function atDefault(plus){const d=new Date(Math.ceil((now()+10*6e4)/(5*6e4))*(5*6e4)+(plus||0)+MYT);return d.toISOString().slice(0,16)}
+const inISO=id=>{const v=$(id).value;if(!v)return null;const t=Date.parse(v+':00Z')-MYT;return isNaN(t)?null:new Date(t).toISOString()};
+function atISO(){return inISO('#cpAt')}
+function go(iso){const t=iso?Date.parse(iso):now(),when=iso&&t>now()+3e4?fmt(iso):'now';let eIso=inISO('#cpEnd');const lock=$('#cpLock').checked;
+ if(!eIso||Date.parse(eIso)<t+5*6e4){if(iso){$('#cpMsg').textContent='Pick an end time at least 5 minutes after the start.';return}eIso=new Date(t+36e5).toISOString()}
+ if(Date.parse(eIso)>t+7*864e5){$('#cpMsg').textContent='A competition can run at most 7 days.';return}
+ const mins=Math.round((Date.parse(eIso)-t)/6e4),dur=mins>=60?(Math.floor(mins/60)+' h'+(mins%60?' '+mins%60+' min':'')):mins+' min';
+ window.__ask('SET COMPETITION?','Starts '+when+', ends '+fmt(eIso)+' ('+dur+'). Until then players can practise, with a countdown on screen. During the competition only Arcade mode is open.'+(lock?' When it ends, players still in a game finish that round, then the game locks until you unlock it.':' The game stays open after it ends.')+(list.some(x=>x.live||x.upcoming)?' This replaces the competition that is set now.':''),'Set',false,async()=>{$('#cpMsg').textContent='Saving…';try{const c=await window.__rpc('admin_pxb_comp_start',{p_start:iso,p_end:eIso,p_lock:lock});sel=c&&c.id;$('#cpMsg').textContent='Competition set. Players see it within 15 seconds.';await cpLoad()}catch(e){$('#cpMsg').textContent='Could not set: '+e.message}})}
 $('#cpGo').addEventListener('click',()=>{const iso=atISO();if(!iso){$('#cpMsg').textContent='Pick a start time first.';return}if(Date.parse(iso)<now()-6e4){$('#cpMsg').textContent='That time has passed. Pick a later time, or tap Start now.';return}go(iso)});
 $('#cpGoNow').addEventListener('click',()=>go(null));
-setTimeout(()=>{if(!$('#cpAt').value)$('#cpAt').value=atDefault()},0);
+setTimeout(()=>{if(!$('#cpAt').value)$('#cpAt').value=atDefault();if(!$('#cpEnd').value)$('#cpEnd').value=atDefault(36e5)},0);
+$('#cpAt').addEventListener('change',()=>{const a=inISO('#cpAt'),e=inISO('#cpEnd');if(a&&(!e||Date.parse(e)<=Date.parse(a)))$('#cpEnd').value=new Date(Date.parse(a)+36e5+MYT).toISOString().slice(0,16)});
+$('#cpUnlock').addEventListener('click',()=>window.__ask('UNLOCK GAME?','Players can start new games again (no competition running).','Unlock',false,async()=>{$('#cpMsg').textContent='Saving…';try{await window.__rpc('admin_pxb_comp_unlock');$('#cpMsg').textContent='Game unlocked. Players see it within 20 seconds.';await cpLoad()}catch(e){$('#cpMsg').textContent='Could not unlock: '+e.message}}));
 $('#cpStop').addEventListener('click',()=>window.__ask(window.__cpLive?'STOP COMPETITION?':'CANCEL COMPETITION?',window.__cpLive?'Ends the competition now. The board keeps the scores made so far, and Story mode comes back.':'The competition will not start, and the countdown disappears from the game.',window.__cpLive?'Stop':'Cancel it',false,async()=>{$('#cpMsg').textContent='Saving…';try{await window.__rpc('admin_pxb_comp_stop');$('#cpMsg').textContent=window.__cpLive?'Competition stopped.':'Competition cancelled.';await cpLoad()}catch(e){$('#cpMsg').textContent='Could not stop: '+e.message}}));
 $('#cpCsv').addEventListener('click',()=>{const c=list.find(x=>x.id==sel);if(!c)return;const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const R=[['Poton x Blast competition','Start '+fmt(c.start_at),'End '+fmt(c.stopped_at||c.end_at)],[],['Rank','Tag','Score','Poton','Time']].concat(board.map((r,i)=>[i+1,r.name,r.score|0,POT[r.poton|0]||'Poton',fmtT(r.created_at)]));

@@ -2421,6 +2421,8 @@ pull();setInterval(pull,15000);setInterval(tick,500);
 const wrap=(k,off)=>{const f=window[k];if(typeof f!=='function')return;window[k]=function(){if(window.__boardOff)return off();return f.apply(this,arguments)}};
 wrap('__lbCheck',()=>{});wrap('__lbStory',()=>Promise.resolve());wrap('__lbStoryGO',()=>Promise.resolve());wrap('__lbStoryQuiet',()=>Promise.resolve(''));
 /* once the competition is over and the game is locked, a round already running finishes, but no new round starts: back to the menu, which shows the lock screen */
+/* after the last round: once the score has been counted and sent (and the Top 10 climb has played), go straight to the lock screen */
+let lkT=0,lbT=0;setInterval(()=>{if(!window.__compLock||typeof state==='undefined'||state!=='end'){lkT=lbT=0;return}const E=document.getElementById('end');if(!E||E.hidden||E.classList.contains('wait')){lkT=lbT=0;return}const n=performance.now();if(!lkT)lkT=n;const lb=document.getElementById('lb'),nm=document.getElementById('nm');if(nm&&!nm.hidden&&n-lkT<60000)return;if(lb&&!lb.hidden&&!lbT)lbT=n;if(n<(lbT?lbT+5000:lkT+4500))return;if(lb)lb.hidden=true;if(nm)nm.hidden=true;lkT=lbT=0;try{showSelect()}catch(_){}},250);
 const _sg=window.startGame;if(typeof _sg==='function')window.startGame=function(){if(window.__locked||window.__compLock){try{showSelect()}catch(_){}return}return _sg.apply(this,arguments)};
 })();</script>
 </body></html>

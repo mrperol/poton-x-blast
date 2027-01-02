@@ -1385,8 +1385,9 @@ function show(t){if(t==null)t=DEF;t=String(t).trim();if(!t){bar.hidden=true;retu
  const one='<span>&nbsp;&nbsp;&nbsp;'+h+'&nbsp;&nbsp;&nbsp;<i>★</i></span>';tk.innerHTML=one+one;
  bar.setAttribute('aria-label','Announcement: '+t.replace(/\*\*/g,''));
  tk.style.setProperty('--dur',Math.max(12,t.length*.32)+'s')}
-let c=null;show(null); /* collab edition: fixed announcement */
-async function load(){try{const r=await fetch('https://tmnrayjigexskkruvjki.supabase.co/rest/v1/rpc/pxb_launch_info',{method:'POST',headers:{apikey:'sb_publishable_m3sf5L_1qLCZ_Whru7o8kQ_uWZLv6kY','Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!('announce' in j))return;const t=j.announce==null?null:j.announce;if(t!==c){c=t;try{if(t==null)localStorage.removeItem('poton_ov_ann');else localStorage.setItem('poton_ov_ann',t)}catch(_){}show(t)}}catch(_){}}
+let c;try{c=localStorage.getItem('pxb_ann')}catch(_){c=null}show(c); /* the admin sets the text: read it now and every 20 s */
+async function load(){try{const r=await fetch('https://tmnrayjigexskkruvjki.supabase.co/rest/v1/rpc/pxb_launch_info',{method:'POST',headers:{apikey:'sb_publishable_m3sf5L_1qLCZ_Whru7o8kQ_uWZLv6kY','Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!('announce' in j))return;const t=j.announce==null?null:j.announce;if(t!==c){c=t;try{if(t==null)localStorage.removeItem('pxb_ann');else localStorage.setItem('pxb_ann',t)}catch(_){}show(t)}}catch(_){}}
+load();setInterval(()=>{if(!document.hidden)load()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 })();</script>
 <script>(function(){
 function hit(it,p){return it.x+8>p.x-2&&it.x-8<p.x+p.w+2&&it.y+10>p.y-2&&it.y-10<p.y+20}
